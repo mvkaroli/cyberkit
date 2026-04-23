@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CyberKit – Security Toolkit</title>
+
+  <!-- Fonts: JetBrains Mono (terminal) + Outfit (UI) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* ════════════════════════════════════════════════
+       Design: Terminal-Brutalist Cyber Aesthetic
+       Dark matte black + electric green + amber accents
+    ════════════════════════════════════════════════ */
+    :root {
+      --bg:       #080c0e;
+      --surface:  #0d1117;
+      --surface2: #111820;
+      --surface3: #192030;
+      --border:   #1e3040;
+      --green:    #00ff88;
+      --green-dim:#00cc6a;
+      --amber:    #ffb800;
+      --red:      #ff3b3b;
+      --blue:     #4da6ff;
+      --cyan:     #00e5ff;
+      --text:     #c9d8e8;
+      --muted:    #4a6070;
+      --mono:     'JetBrains Mono', monospace;
+      --ui:       'Outfit', sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--ui);
+      font-size: 14px;
+      line-height: 1.6;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Scanline overlay ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; z-index: 1000;
+      pointer-events: none;
+      background: repeating-linear-gradient(
+        0deg,
+        transparent,
+        transparent 2px,
+        rgba(0,255,136,.015) 2px,
+        rgba(0,255,136,.015) 4px
+      );
+    }
+
+    /* ── Scrollbar ── */
+    ::-webkit-scrollbar { width: 5px; }
+    ::-webkit-scrollbar-track { background: var(--bg); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    /* ════ LAYOUT ════ */
+    .layout { display: flex; min-height: 100vh; }
+
+    /* ── Sidebar ── */
+    .sidebar {
+      width: 240px; flex-shrink: 0;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      position: sticky; top: 0; height: 100vh;
+      overflow-y: auto;
+    }
+    .sidebar-logo {
+      padding: 1.5rem 1.25rem 1rem;
+      border-bottom: 1px solid var(--border);
+    }
+    .logo-mark {
+      font-family: var(--mono);
+      font-size: 1.2rem;
+      font-weight: 700;
+      color: var(--green);
+      letter-spacing: .05em;
+    }
+    .logo-mark span { color: var(--muted); }
+    .logo-sub {
+      font-size: .7rem;
+      color: var(--muted);
+      font-family: var(--mono);
+      margin-top: 2px;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .sidebar-nav { padding: .75rem .75rem; flex: 1; }
+    .nav-section-label {
+      font-family: var(--mono);
+      font-size: .62rem;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: .6rem .5rem .3rem;
+    }
+    .nav-item {
+      display: flex; align-items: center; gap: .6rem;
+      padding: .5rem .75rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background .15s, color .15s;
+      font-size: .88rem;
+      font-weight: 500;
+      color: var(--muted);
+      margin-bottom: 2px;
+      border: 1px solid transparent;
+    }
+    .nav-item:hover { background: var(--surface2); color: var(--text); }
+    .nav-item.active {
+      background: rgba(0,255,136,.08);
+      border-color: rgba(0,255,136,.2);
+      color: var(--green);
+    }
+    .nav-item .nav-icon { width: 18px; text-align: center; font-size: 1rem; }
+    .nav-item .nav-badge {
+      margin-left: auto;
+      background: var(--surface3);
+      font-size: .68rem;
+      padding: 1px 6px;
+      border-radius: 10px;
+      font-family: var(--mono);
+    }
+
+    .sidebar-footer {
+      padding: 1rem;
+      border-top: 1px solid var(--border);
+    }
+    .history-btn, .export-btn, .clear-btn {
+      display: flex; align-items: center; gap: .5rem;
+      width: 100%; padding: .5rem .75rem;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 6px; color: var(--text);
+      font-family: var(--ui); font-size: .82rem;
+      cursor: pointer; transition: border-color .2s, color .2s;
+      margin-bottom: .4rem;
+    }
+    .history-btn:hover { border-color: var(--blue); color: var(--blue); }
+    .export-btn:hover  { border-color: var(--green); color: var(--green); }
+    .clear-btn:hover   { border-color: var(--red); color: var(--red); }
+
+    /* ── Main content ── */
+    .main {
+      flex: 1;
+      padding: 1.5rem;
+      max-width: 1060px;
+      min-width: 0;
+    }
+
+    /* ── Page header ── */
+    .page-header {
+      margin-bottom: 1.5rem;
+      padding-bottom: 1rem;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .page-title {
+      font-family: var(--mono);
+      font-size: .75rem;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      color: var(--green);
+    }
+    .page-title::before { content: '> '; color: var(--muted); }
+    .page-desc { color: var(--muted); font-size: .82rem; margin-top: 2px; }
+    .status-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: pulse 2s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%,100% { opacity: 1; box-shadow: 0 0 8px var(--green); }
+      50%      { opacity: .6; box-shadow: 0 0 4px var(--green); }
+    }
+
+    /* ════ TOOL PANELS ════ */
+    .tool-panel { display: none; }
+    .tool-panel.active { display: block; }
+
+    /* ── Tool card ── */
+    .tool-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+      margin-bottom: 1.25rem;
+    }
+    .tool-card-header {
+      padding: .85rem 1.25rem;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; gap: .75rem;
+    }
+    .tool-card-icon { font-size: 1.1rem; }
+    .tool-card-title {
+      font-family: var(--mono);
+      font-size: .82rem;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: .04em;
+    }
+    .tool-card-body { padding: 1.25rem; }
+
+    /* ── Input row ── */
+    .input-row {
+      display: flex; gap: .6rem; flex-wrap: wrap;
+      margin-bottom: .75rem;
+    }
+    .input-field {
+      flex: 1; min-width: 200px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: .55rem 1rem;
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: .85rem;
+      outline: none;
+      transition: border-color .2s;
+    }
+    .input-field:focus { border-color: var(--green); }
+    .input-field::placeholder { color: var(--muted); }
+    .input-field-sm { min-width: 100px; flex: 0 0 120px; }
+
+    .scan-btn {
+      display: flex; align-items: center; gap: .45rem;
+      padding: .55rem 1.25rem;
+      background: rgba(0,255,136,.1);
+      border: 1px solid var(--green-dim);
+      border-radius: 6px;
+      color: var(--green);
+      font-family: var(--mono);
+      font-size: .82rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background .2s, box-shadow .2s;
+      white-space: nowrap;
+    }
+    .scan-btn:hover {
+      background: rgba(0,255,136,.18);
+      box-shadow: 0 0 16px rgba(0,255,136,.2);
+    }
+    .scan-btn:disabled { opacity: .4; cursor: not-allowed; }
+
+    /* ── Options row ── */
+    .options-row {
+      display: flex; gap: .6rem; flex-wrap: wrap;
+      margin-bottom: .75rem;
+    }
+    .label-sm {
+      font-family: var(--mono);
+      font-size: .7rem;
+      color: var(--muted);
+      margin-bottom: 3px;
+      display: block;
+    }
+
+    /* ── Loader ── */
+    .loader-bar {
+      height: 2px;
+      background: linear-gradient(90deg, var(--green), var(--cyan), var(--green));
+      background-size: 200% 100%;
+      border-radius: 1px;
+      animation: loading 1.2s linear infinite;
+      display: none;
+      margin-bottom: .75rem;
+    }
+    .loader-bar.active { display: block; }
+    @keyframes loading {
+      0%   { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    .loader-text {
+      font-family: var(--mono);
+      font-size: .78rem;
+      color: var(--green);
+      display: none;
+      margin-bottom: .6rem;
+    }
+    .loader-text.active { display: flex; align-items: center; gap: .5rem; }
+    .loader-text::before { content: '⟳'; animation: spin .8s linear infinite; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ════ RESULT BLOCKS ════ */
+    .result-block {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      margin-top: .75rem;
+      display: none;
+    }
+    .result-block.visible { display: block; }
+
+    .result-header {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: .6rem 1rem;
+      background: var(--surface2);
+      border-bottom: 1px solid var(--border);
+    }
+    .result-title {
+      font-family: var(--mono);
+      font-size: .72rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .result-count {
+      font-family: var(--mono);
+      font-size: .72rem;
+      color: var(--green);
+    }
+
+    .result-body { padding: .75rem 1rem; }
+
+    /* ── Terminal output ── */
+    .terminal {
+      font-family: var(--mono);
+      font-size: .8rem;
+      line-height: 1.7;
+      padding: 1rem;
+    }
+    .t-line { display: flex; gap: 1rem; }
+    .t-key { color: var(--muted); min-width: 160px; }
+    .t-val { color: var(--text); }
+    .t-val.green  { color: var(--green); }
+    .t-val.amber  { color: var(--amber); }
+    .t-val.red    { color: var(--red); }
+    .t-val.cyan   { color: var(--cyan); }
+    .t-val.blue   { color: var(--blue); }
+    .t-section {
+      color: var(--green);
+      font-weight: 700;
+      margin: .75rem 0 .3rem;
+      letter-spacing: .05em;
+    }
+    .t-divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: .5rem 0;
+    }
+
+    /* ── Tables ── */
+    .result-table { width: 100%; border-collapse: collapse; font-size: .82rem; }
+    .result-table th {
+      background: var(--surface2);
+      padding: .5rem .75rem;
+      text-align: left;
+      font-family: var(--mono);
+      font-size: .68rem;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    .result-table td {
+      padding: .45rem .75rem;
+      border-bottom: 1px solid rgba(30,48,64,.5);
+      font-family: var(--mono);
+      font-size: .8rem;
+      vertical-align: middle;
+    }
+    .result-table tr:last-child td { border-bottom: none; }
+    .result-table tr:hover td { background: rgba(255,255,255,.02); }
+
+    /* Status code badges */
+    .code { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: .75rem; font-weight: 700; }
+    .code-200 { background: rgba(0,255,136,.12); color: var(--green); border: 1px solid rgba(0,255,136,.25); }
+    .code-301, .code-302, .code-307 { background: rgba(77,166,255,.12); color: var(--blue); border: 1px solid rgba(77,166,255,.25); }
+    .code-401 { background: rgba(255,184,0,.12); color: var(--amber); border: 1px solid rgba(255,184,0,.25); }
+    .code-403 { background: rgba(255,59,59,.12); color: var(--red); border: 1px solid rgba(255,59,59,.25); }
+
+    /* ── Security grade ── */
+    .grade-badge {
+      display: inline-flex; align-items: center; justify-content: center;
+      width: 48px; height: 48px;
+      border-radius: 8px;
+      font-family: var(--mono);
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+    .grade-A { background: rgba(0,255,136,.1); color: var(--green); border: 2px solid rgba(0,255,136,.4); }
+    .grade-B { background: rgba(0,229,255,.1); color: var(--cyan);  border: 2px solid rgba(0,229,255,.4); }
+    .grade-C { background: rgba(255,184,0,.1); color: var(--amber); border: 2px solid rgba(255,184,0,.4); }
+    .grade-D { background: rgba(255,100,0,.1); color: #ff6400;     border: 2px solid rgba(255,100,0,.4); }
+    .grade-F { background: rgba(255,59,59,.1); color: var(--red);   border: 2px solid rgba(255,59,59,.4); }
+
+    /* ── Security score bar ── */
+    .sec-score-row { display: flex; align-items: center; gap: 1rem; margin-bottom: .75rem; }
+    .sec-score-bar-wrap { flex: 1; background: var(--surface2); border-radius: 4px; height: 8px; overflow: hidden; }
+    .sec-score-bar-fill { height: 100%; border-radius: 4px; transition: width .8s ease; }
+    .fill-good  { background: linear-gradient(90deg, var(--green-dim), var(--green)); }
+    .fill-ok    { background: linear-gradient(90deg, #009966, var(--cyan)); }
+    .fill-warn  { background: linear-gradient(90deg, #cc8800, var(--amber)); }
+    .fill-bad   { background: linear-gradient(90deg, #cc3300, var(--red)); }
+
+    /* ── Password strength ── */
+    .pw-checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px,1fr)); gap: .4rem; }
+    .pw-check {
+      display: flex; align-items: center; gap: .5rem;
+      padding: .4rem .6rem;
+      border-radius: 5px;
+      font-size: .8rem;
+      font-family: var(--mono);
+    }
+    .pw-check.pass { background: rgba(0,255,136,.07); color: var(--green); }
+    .pw-check.fail { background: rgba(255,59,59,.07);  color: var(--red); }
+    .pw-check.warn { background: rgba(255,184,0,.07);  color: var(--amber); }
+    .pw-check .tick { font-size: .9rem; }
+
+    .pw-cracktime {
+      font-family: var(--mono);
+      font-size: .85rem;
+      padding: .5rem .75rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin: .75rem 0;
+      color: var(--amber);
+    }
+
+    /* ── Chip ── */
+    .chip {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 20px;
+      font-family: var(--mono);
+      font-size: .72rem;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      margin: 2px;
+    }
+    .chip-green { border-color: rgba(0,255,136,.3); color: var(--green); background: rgba(0,255,136,.07); }
+    .chip-red   { border-color: rgba(255,59,59,.3); color: var(--red);   background: rgba(255,59,59,.07); }
+    .chip-amber { border-color: rgba(255,184,0,.3); color: var(--amber); background: rgba(255,184,0,.07); }
+    .chip-blue  { border-color: rgba(77,166,255,.3); color: var(--blue); background: rgba(77,166,255,.07); }
+    .chip-cyan  { border-color: rgba(0,229,255,.3); color: var(--cyan);  background: rgba(0,229,255,.07); }
+
+    /* ── Error / info boxes ── */
+    .info-box {
+      padding: .6rem 1rem;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: .8rem;
+      display: flex; align-items: flex-start; gap: .5rem;
+      margin-bottom: .5rem;
+    }
+    .info-box.error  { background: rgba(255,59,59,.08);  border: 1px solid rgba(255,59,59,.25);  color: var(--red); }
+    .info-box.info   { background: rgba(0,229,255,.08);  border: 1px solid rgba(0,229,255,.25);  color: var(--cyan); }
+    .info-box.warn   { background: rgba(255,184,0,.08);  border: 1px solid rgba(255,184,0,.25);  color: var(--amber); }
+    .info-box.success{ background: rgba(0,255,136,.08);  border: 1px solid rgba(0,255,136,.25);  color: var(--green); }
+
+    /* ── History panel ── */
+    .history-panel {
+      position: fixed; right: 0; top: 0; bottom: 0;
+      width: 420px;
+      background: var(--surface);
+      border-left: 1px solid var(--border);
+      z-index: 500;
+      display: flex; flex-direction: column;
+      transform: translateX(100%);
+      transition: transform .3s cubic-bezier(.4,0,.2,1);
+    }
+    .history-panel.open { transform: translateX(0); }
+    .history-panel-header {
+      padding: 1rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .history-panel-title { font-family: var(--mono); font-size: .82rem; color: var(--text); }
+    .close-btn {
+      background: none; border: none; color: var(--muted);
+      cursor: pointer; font-size: 1.2rem; padding: .2rem .4rem;
+      border-radius: 4px;
+    }
+    .close-btn:hover { color: var(--red); }
+    .history-list { flex: 1; overflow-y: auto; padding: .5rem; }
+    .history-item {
+      padding: .65rem .85rem;
+      border-radius: 6px;
+      margin-bottom: .35rem;
+      border: 1px solid var(--border);
+      cursor: pointer;
+      transition: border-color .15s;
+      background: var(--surface2);
+    }
+    .history-item:hover { border-color: rgba(0,255,136,.3); }
+    .h-tool {
+      font-family: var(--mono); font-size: .7rem;
+      color: var(--green); text-transform: uppercase; letter-spacing: .08em;
+    }
+    .h-target { font-family: var(--mono); font-size: .8rem; color: var(--text); margin: 2px 0; }
+    .h-summary { font-size: .78rem; color: var(--muted); }
+    .h-time { font-family: var(--mono); font-size: .68rem; color: var(--muted); margin-top: 2px; }
+
+    /* ── Backdrop ── */
+    .backdrop {
+      position: fixed; inset: 0; z-index: 499;
+      background: rgba(0,0,0,.5);
+      display: none;
+    }
+    .backdrop.active { display: block; }
+
+    /* ── Welcome screen ── */
+    .welcome {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      min-height: 60vh;
+      text-align: center;
+      gap: 1.5rem;
+    }
+    .welcome-ascii {
+      font-family: var(--mono);
+      font-size: .72rem;
+      color: var(--green);
+      line-height: 1.3;
+      text-shadow: 0 0 12px rgba(0,255,136,.4);
+    }
+    .welcome h2 { font-size: 1.3rem; font-weight: 600; color: var(--text); }
+    .welcome p  { color: var(--muted); max-width: 420px; font-size: .9rem; }
+    .tool-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: .75rem;
+      width: 100%;
+      max-width: 680px;
+    }
+    .tool-tile {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      cursor: pointer;
+      transition: border-color .2s, transform .2s;
+      text-align: center;
+    }
+    .tool-tile:hover {
+      border-color: rgba(0,255,136,.35);
+      transform: translateY(-2px);
+    }
+    .tile-icon { font-size: 1.5rem; margin-bottom: .4rem; }
+    .tile-name { font-size: .82rem; font-weight: 600; color: var(--text); }
+    .tile-desc { font-size: .72rem; color: var(--muted); margin-top: 2px; }
+
+    /* ── IP info card ── */
+    .info-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(180px,1fr));
+      gap: .6rem;
+    }
+    .info-cell {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: .6rem .85rem;
+    }
+    .info-cell .lbl { font-family: var(--mono); font-size: .62rem; text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 3px; }
+    .info-cell .val { font-family: var(--mono); font-size: .88rem; color: var(--text); }
+
+    /* ── Responsive ── */
+    @media (max-width: 760px) {
+      .sidebar { width: 52px; overflow: hidden; }
+      .sidebar .logo-mark, .sidebar .logo-sub, .nav-item span:not(.nav-icon), .nav-badge,
+      .sidebar-footer span { display: none; }
+      .nav-item { justify-content: center; padding: .55rem; }
+      .history-panel { width: 100%; }
+    }
+  </style>
+</head>
+<body>
+
+<div class="layout">
+  <!-- ══ SIDEBAR ══ -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-mark">Cyber<span>Kit</span></div>
+      <div class="logo-sub">v1.0 · Ethical Use Only</div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <div class="nav-section-label">Scanning</div>
+      <div class="nav-item active" data-panel="home" onclick="showPanel('home', this)">
+        <span class="nav-icon">🏠</span><span>Dashboard</span>
+      </div>
+      <div class="nav-item" data-panel="port" onclick="showPanel('port', this)">
+        <span class="nav-icon">🔌</span><span>Port Scanner</span>
+      </div>
+      <div class="nav-item" data-panel="subdomain" onclick="showPanel('subdomain', this)">
+        <span class="nav-icon">🌐</span><span>Subdomain Enum</span>
+      </div>
+      <div class="nav-item" data-panel="dirbrute" onclick="showPanel('dirbrute', this)">
+        <span class="nav-icon">📂</span><span>Dir Brute Force</span>
+      </div>
+
+      <div class="nav-section-label">Analysis</div>
+      <div class="nav-item" data-panel="headers" onclick="showPanel('headers', this)">
+        <span class="nav-icon">🛡️</span><span>Header Analyzer</span>
+      </div>
+      <div class="nav-item" data-panel="techdetect" onclick="showPanel('techdetect', this)">
+        <span class="nav-icon">🔍</span><span>Tech Detector</span>
+      </div>
+      <div class="nav-item" data-panel="whois" onclick="showPanel('whois', this)">
+        <span class="nav-icon">📋</span><span>WHOIS Lookup</span>
+      </div>
+
+      <div class="nav-section-label">Intel</div>
+      <div class="nav-item" data-panel="ipinfo" onclick="showPanel('ipinfo', this)">
+        <span class="nav-icon">🌍</span><span>IP Information</span>
+      </div>
+      <div class="nav-item" data-panel="password" onclick="showPanel('password', this)">
+        <span class="nav-icon">🔐</span><span>Password Checker</span>
+      </div>
+    </nav>
+
+    <div class="sidebar-footer">
+      <button class="history-btn" onclick="openHistory()">
+        📜 <span>Scan History</span>
+      </button>
+      <button class="export-btn" onclick="exportCSV()">
+        ⬇ <span>Export CSV</span>
+      </button>
+      <button class="clear-btn" onclick="clearAll()">
+        🗑 <span>Clear Results</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ══ MAIN ══ -->
+  <main class="main">
+    <div class="page-header">
+      <div>
+        <div class="page-title" id="pageTitle">dashboard</div>
+        <div class="page-desc" id="pageDesc">Select a tool to begin scanning</div>
+      </div>
+      <div class="status-dot" title="System Online"></div>
+    </div>
+
+    <!-- ═ DASHBOARD ═ -->
+    <div class="tool-panel active" id="panel-home">
+      <div class="welcome">
+        <pre class="welcome-ascii">
+  ██████╗██╗   ██╗██████╗ ███████╗██████╗ ██╗  ██╗██╗████████╗
+ ██╔════╝╚██╗ ██╔╝██╔══██╗██╔════╝██╔══██╗██║ ██╔╝██║╚══██╔══╝
+ ██║      ╚████╔╝ ██████╔╝█████╗  ██████╔╝█████╔╝ ██║   ██║
+ ██║       ╚██╔╝  ██╔══██╗██╔══╝  ██╔══██╗██╔═██╗ ██║   ██║
+ ╚██████╗   ██║   ██████╔╝███████╗██║  ██║██║  ██╗██║   ██║
+  ╚═════╝   ╚═╝   ╚═════╝ ╚══════╝╚═╝  ╚═╝╚═╝  ╚═╝╚═╝   ╚═╝</pre>
+        <h2>Cybersecurity Toolkit</h2>
+        <p>A fast, multithreaded security analysis suite for educational and ethical use.</p>
+        <div class="tool-grid">
+          <div class="tool-tile" onclick="showPanel('port',   document.querySelector('[data-panel=port]'))">
+            <div class="tile-icon">🔌</div>
+            <div class="tile-name">Port Scanner</div>
+            <div class="tile-desc">TCP + banner grab</div>
+          </div>
+          <div class="tool-tile" onclick="showPanel('subdomain', document.querySelector('[data-panel=subdomain]'))">
+            <div class="tile-icon">🌐</div>
+            <div class="tile-name">Subdomain Enum</div>
+            <div class="tile-desc">DNS brute force</div>
+          </div>
+          <div class="tool-tile" onclick="showPanel('dirbrute', document.querySelector('[data-panel=dirbrute]'))">
+            <div class="tile-icon">📂</div>
+            <div class="tile-name">Dir Brute Force</div>
+            <div class="tile-desc">Path discovery</div>
+          </div>
+          <div class="tool-tile" onclick="showPanel('headers', document.querySelector('[data-panel=headers]'))">
+            <div class="tile-icon">🛡️</div>
+            <div class="tile-name">Header Analyzer</div>
+            <div class="tile-desc">Security headers</div>
+          </div>
+          <div class="tool-tile" onclick="showPanel('techdetect', document.querySelector('[data-panel=techdetect]'))">
+            <div class="tile-icon">🔍</div>
+            <div class="tile-name">Tech Detector</div>
+            <div class="tile-desc">Stack fingerprint</div>
+          </div>
+          <div class="tool-tile" onclick="showPanel('whois', document.querySelector('[data-panel=whois]'))">
+            <div class="tile-icon">📋</div>
+            <div class="tile-name">WHOIS Lookup</div>
+            <div class="tile-desc">Domain owner info</div>
+          </div>
+          <div class="tool-tile" onclick="showPanel('ipinfo', document.querySelector('[data-panel=ipinfo]'))">
+            <div class="tile-icon">🌍</div>
+            <div class="tile-name">IP Information</div>
+            <div class="tile-desc">Geo + ISP</div>
+          </div>
+          <div class="tool-tile" onclick="showPanel('password', document.querySelector('[data-panel=password]'))">
+            <div class="tile-icon">🔐</div>
+            <div class="tile-name">Password Checker</div>
+            <div class="tile-desc">Strength analysis</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═ PORT SCANNER ═ -->
+    <div class="tool-panel" id="panel-port">
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">🔌</span>
+          <span class="tool-card-title">PORT SCANNER</span>
+        </div>
+        <div class="tool-card-body">
+          <div class="input-row">
+            <input class="input-field" id="port-target" placeholder="Target IP or hostname (e.g. scanme.nmap.org)">
+            <input class="input-field input-field-sm" id="port-range" value="1-1024" placeholder="Port range">
+            <input class="input-field input-field-sm" id="port-threads" value="300" placeholder="Threads" type="number">
+            <button class="scan-btn" id="port-btn" onclick="runPortScan()">▶ SCAN</button>
+          </div>
+          <div class="info-box warn">⚠ Only scan hosts you own or have explicit permission to scan.</div>
+          <div class="loader-bar" id="port-loader"></div>
+          <div class="loader-text" id="port-loader-text">Scanning ports with 300 threads...</div>
+          <div class="result-block" id="port-result">
+            <div class="result-header">
+              <span class="result-title">OPEN PORTS</span>
+              <span class="result-count" id="port-count"></span>
+            </div>
+            <div id="port-result-body"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═ SUBDOMAIN ═ -->
+    <div class="tool-panel" id="panel-subdomain">
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">🌐</span>
+          <span class="tool-card-title">SUBDOMAIN ENUMERATOR</span>
+        </div>
+        <div class="tool-card-body">
+          <div class="input-row">
+            <input class="input-field" id="sub-domain" placeholder="Domain (e.g. example.com)">
+            <input class="input-field input-field-sm" id="sub-threads" value="200" type="number" placeholder="Threads">
+            <button class="scan-btn" id="sub-btn" onclick="runSubdomain()">▶ ENUMERATE</button>
+          </div>
+          <div class="loader-bar" id="sub-loader"></div>
+          <div class="loader-text" id="sub-loader-text">Resolving subdomains...</div>
+          <div class="result-block" id="sub-result">
+            <div class="result-header">
+              <span class="result-title">LIVE SUBDOMAINS</span>
+              <span class="result-count" id="sub-count"></span>
+            </div>
+            <div id="sub-result-body"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═ DIR BRUTE ═ -->
+    <div class="tool-panel" id="panel-dirbrute">
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">📂</span>
+          <span class="tool-card-title">DIRECTORY BRUTE FORCER</span>
+        </div>
+        <div class="tool-card-body">
+          <div class="input-row">
+            <input class="input-field" id="dir-url" placeholder="Target URL (e.g. https://example.com)">
+            <input class="input-field input-field-sm" id="dir-threads" value="50" type="number" placeholder="Threads">
+            <button class="scan-btn" id="dir-btn" onclick="runDirBrute()">▶ BRUTE</button>
+          </div>
+          <div class="loader-bar" id="dir-loader"></div>
+          <div class="loader-text" id="dir-loader-text">Probing directories...</div>
+          <div class="result-block" id="dir-result">
+            <div class="result-header">
+              <span class="result-title">FOUND PATHS</span>
+              <span class="result-count" id="dir-count"></span>
+            </div>
+            <div id="dir-result-body"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═ HEADERS ═ -->
+    <div class="tool-panel" id="panel-headers">
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">🛡️</span>
+          <span class="tool-card-title">HTTP HEADER ANALYZER</span>
+        </div>
+        <div class="tool-card-body">
+          <div class="input-row">
+            <input class="input-field" id="hdr-url" placeholder="URL (e.g. https://example.com)">
+            <button class="scan-btn" id="hdr-btn" onclick="runHeaders()">▶ ANALYZE</button>
+          </div>
+          <div class="loader-bar" id="hdr-loader"></div>
+          <div class="loader-text" id="hdr-loader-text">Fetching headers...</div>
+          <div class="result-block" id="hdr-result">
+            <div class="result-header">
+              <span class="result-title">SECURITY ANALYSIS</span>
+              <span class="result-count" id="hdr-count"></span>
+            </div>
+            <div id="hdr-result-body"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═ TECH DETECT ═ -->
+    <div class="tool-panel" id="panel-techdetect">
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">🔍</span>
+          <span class="tool-card-title">TECHNOLOGY DETECTOR</span>
+        </div>
+        <div class="tool-card-body">
+          <div class="input-row">
+            <input class="input-field" id="tech-url" placeholder="URL (e.g. https://wordpress.com)">
+            <button class="scan-btn" id="tech-btn" onclick="runTechDetect()">▶ DETECT</button>
+          </div>
+          <div class="loader-bar" id="tech-loader"></div>
+          <div class="loader-text" id="tech-loader-text">Fingerprinting technologies...</div>
+          <div class="result-block" id="tech-result">
+            <div class="result-header">
+              <span class="result-title">DETECTED TECHNOLOGIES</span>
+              <span class="result-count" id="tech-count"></span>
+            </div>
+            <div id="tech-result-body"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═ WHOIS ═ -->
+    <div class="tool-panel" id="panel-whois">
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">📋</span>
+          <span class="tool-card-title">WHOIS LOOKUP</span>
+        </div>
+        <div class="tool-card-body">
+          <div class="input-row">
+            <input class="input-field" id="whois-domain" placeholder="Domain (e.g. google.com)">
+            <button class="scan-btn" id="whois-btn" onclick="runWhois()">▶ LOOKUP</button>
+          </div>
+          <div class="loader-bar" id="whois-loader"></div>
+          <div class="loader-text" id="whois-loader-text">Querying WHOIS server...</div>
+          <div class="result-block" id="whois-result">
+            <div class="result-header">
+              <span class="result-title">WHOIS DATA</span>
+              <span class="result-count" id="whois-count"></span>
+            </div>
+            <div id="whois-result-body"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═ IP INFO ═ -->
+    <div class="tool-panel" id="panel-ipinfo">
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">🌍</span>
+          <span class="tool-card-title">IP INFORMATION</span>
+        </div>
+        <div class="tool-card-body">
+          <div class="input-row">
+            <input class="input-field" id="ip-target" placeholder="IP address or domain">
+            <button class="scan-btn" id="ip-btn" onclick="runIpInfo()">▶ LOOKUP</button>
+          </div>
+          <div class="loader-bar" id="ip-loader"></div>
+          <div class="loader-text" id="ip-loader-text">Querying IP database...</div>
+          <div class="result-block" id="ip-result">
+            <div class="result-header">
+              <span class="result-title">IP GEOLOCATION</span>
+              <span class="result-count" id="ip-count"></span>
+            </div>
+            <div id="ip-result-body"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ═ PASSWORD ═ -->
+    <div class="tool-panel" id="panel-password">
+      <div class="tool-card">
+        <div class="tool-card-header">
+          <span class="tool-card-icon">🔐</span>
+          <span class="tool-card-title">PASSWORD STRENGTH CHECKER</span>
+        </div>
+        <div class="tool-card-body">
+          <div class="input-row">
+            <input class="input-field" id="pw-input" type="password" placeholder="Enter password to analyse (not stored)" oninput="livePassword()">
+            <button class="scan-btn" onclick="togglePwVisibility()">👁</button>
+          </div>
+          <div class="loader-bar" id="pw-loader"></div>
+          <div class="result-block visible" id="pw-result">
+            <div class="result-header">
+              <span class="result-title">STRENGTH ANALYSIS</span>
+              <span class="result-count" id="pw-count"></span>
+            </div>
+            <div id="pw-result-body"><div class="terminal" style="color:var(--muted)">Type a password above to see live analysis...</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- ══ HISTORY PANEL ══ -->
+<div class="backdrop" id="backdrop" onclick="closeHistory()"></div>
+<div class="history-panel" id="historyPanel">
+  <div class="history-panel-header">
+    <span class="history-panel-title">📜 SCAN HISTORY</span>
+    <button class="close-btn" onclick="closeHistory()">✕</button>
+  </div>
+  <div class="history-list" id="historyList">
+    <div style="padding:1rem; color:var(--muted); font-family:var(--mono); font-size:.8rem">Loading...</div>
+  </div>
+</div>
+
+<script src="/static/js/main.js"></script>
+</body>
+</html>
